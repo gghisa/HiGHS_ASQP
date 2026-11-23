@@ -96,6 +96,12 @@ HighsModelStatus AsmSolver::feasibility(){
                         "Iteraton #             Objective value    Nullspace size\n");
         }
     }
+    if ( this->lp_.sense_ == ObjSense::kMaximize ){ // TODO flip again at the end of solver if Q and lp passed by reference
+        for (HighsInt i {0}; i < this->Q_.dim_; i++) this->lp_.col_cost_[i] = - this->lp_.col_cost_[i];
+        for (HighsInt i {0}; i < this->Q_.numNz(); i++) this->Q_.value_[i] = - this->Q_.value_[i];
+        this->lp_.offset_ =  - this->lp_.offset_;
+    }
+    this->updateObjective();
     return this->model_status_;
 }
 
@@ -169,7 +175,6 @@ void AsmSolver::setupQpBasis(){
         this->atFSEP_ = false; // so that first minor loop is initiated
     }
     this->computeReducedVecs(); // compute initial reduced gradient and pricing
-    this->updateObjective();
     return;
 }
 
@@ -253,6 +258,7 @@ void AsmSolver::updateObjective(){
     }
     this->objective_ *= 0.5;
     this->objective_ += this->lp_.objectiveValue(this->solution_.col_value);
+    if ( this->lp_.sense_ == ObjSense::kMaximize ) this->objective_ = - this->objective_;
     return;
 }
 
@@ -385,6 +391,10 @@ void AsmSolver::AsmToHighs(){
         if ( idx < this->lp_.num_row_ ){
             this->solution_.row_dual[idx] = this->pricing_[i];
         } else this->solution_.col_dual[idx - this->lp_.num_row_] = this->pricing_[i];
+    }
+    if ( this->lp_.sense_ == ObjSense::kMaximize ){
+        for (HighsInt i {0}; i < this->Q_.dim_; i++) this->solution_.col_dual[i] = - this->solution_.col_dual[i];
+        for (HighsInt i {0}; i < this->lp_.num_row_; i++) this->solution_.row_dual[i] = - this->solution_.row_dual[i];
     }
 }
 
