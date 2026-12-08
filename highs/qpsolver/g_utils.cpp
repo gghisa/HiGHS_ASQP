@@ -85,21 +85,23 @@ HighsModelStatus AsmSolver::feasibility(){
         this->model_status_ = this->feasibility_.getModelStatus();
         // TODO what if phase 1 finds unbounded problem (hence not optimal)?
         if ( this->model_status_ == HighsModelStatus::kOptimal ){
+            // extract infor from phase 1
             this->model_status_ = HighsModelStatus::kNotset;
             this->info_.simplex_iteration_count = this->feasibility_.getSimplexIterationCount();
             this->lp_basis_ = this->feasibility_.getBasis();
             this->solution_ = this->feasibility_.getSolution();
+            // setup QP problem
+            if ( this->lp_.sense_ == ObjSense::kMaximize ){ // TODO flip again at the end of solver if Q and lp passed by reference
+                for (HighsInt i {0}; i < this->Q_.dim_; i++) this->lp_.col_cost_[i] = - this->lp_.col_cost_[i];
+                for (HighsInt i {0}; i < this->Q_.numNz(); i++) this->Q_.value_[i] = - this->Q_.value_[i];
+                this->lp_.offset_ =  - this->lp_.offset_;
+            }
             this->setupQpBasis();
             this->buildRelaxedLp();
             if ( this->diagonalQ_ ) highsLogDev(this->options_.log_options, HighsLogType::kInfo, "Hessian is diagonal.\n");
             highsLogUser(this->options_.log_options, HighsLogType::kInfo,
                         "Iteraton #             Objective value    Nullspace size\n");
         }
-    }
-    if ( this->lp_.sense_ == ObjSense::kMaximize ){ // TODO flip again at the end of solver if Q and lp passed by reference
-        for (HighsInt i {0}; i < this->Q_.dim_; i++) this->lp_.col_cost_[i] = - this->lp_.col_cost_[i];
-        for (HighsInt i {0}; i < this->Q_.numNz(); i++) this->Q_.value_[i] = - this->Q_.value_[i];
-        this->lp_.offset_ =  - this->lp_.offset_;
     }
     this->updateObjective();
     return this->model_status_;
