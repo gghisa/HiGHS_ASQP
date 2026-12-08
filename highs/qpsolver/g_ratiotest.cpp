@@ -88,7 +88,9 @@ void AsmSolver::ratiotest(){
     } else this->alpha_ = this->alpha_relaxed_;
     // TODO unnecessary computations are done here if we are in minor loop
     // TODO what if alpha is null?
-    this->compute_varvals(this->alpha_, this->solution_.col_value);
-    this->lp_.a_matrix_.product(this->solution_.row_value, this->solution_.col_value); // a_i^T x_{k+1}
+    if ( this->alpha_ < kHighsInf ){ // take step only if not unbounded
+        this->compute_varvals(this->alpha_, this->solution_.col_value);
+        this->lp_.a_matrix_.product(this->solution_.row_value, this->solution_.col_value); // a_i^T x_{k+1}
+    }
     return;
 }
