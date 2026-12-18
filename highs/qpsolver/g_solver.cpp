@@ -13,7 +13,7 @@ HighsStatus AsmSolver::run(){
         // compute search direction
         if ( this->atFSEP_ ){
             this->computeRelaxedDirection();
-            if ( this->isOptimal() ) break;
+            if ( this->isOptimalOrError() ) break;
         } else this->computeReducedDirection();
         // if step is too small, we consider to be at FSEP
         //if ( this->norm(step_) < this->options_.primal_feasibility_tolerance ){
@@ -66,6 +66,7 @@ void AsmSolver::doUpdates(){
     this->newactive_idx_ = -1;
     this->newactive_status_ = AsmBasisStatus::kInactive;
     this->info_.qp_iteration_count++;
+    return;
 }
 
 void AsmSolver::findBestPrice(double& bestmultiplier, double& bestpricesign){
@@ -117,14 +118,20 @@ void AsmSolver::computeRelaxedDirection(){
             for (HighsInt i {0}; i < this->Q_.dim_; i++) this->yQytemp_ += this->step_[i] * this->Rtemp_[i];
         // compute step
         double tol = 10 * this->options_.factor_pivot_tolerance; // TODO use a proper number
-        if ( std::abs(this->yQytemp_) <= tol){
+        if ( std::abs(this->yQytemp_) <= tol){ // "zero" curvature
             this->yQytemp_ = 0;
             this->alpha_relaxed_ = kHighsInf;
             for (HighsInt i {0}; i < this->Q_.dim_; i++){
                 this->step_[i] *= bestpricesign;
                 this->newvarvals_[i] = this->solution_.col_value[i] + this->step_[i];
             }
-        } else if ( this->yQytemp_ < - tol ) std::cout<<"Negative curvature search direction\n"; // TODO
+        } else if ( this->yQytemp_ < - tol ){ // negative curvature
+            highsLogUser(this->options_.log_options, HighsLogType::kError, "    Problem is non-convex.\n");
+            highsLogDev(this->options_.log_options, HighsLogType::kError,
+                        "    Relaxed index %d active at %s yields search direction with negative curvature. Problem is non-convex.\n", this->relaxed_idx_, AsmStatusToString(this->relaxed_idx_).c_str());
+            this->model_status_ = HighsModelStatus::kModelError;
+            return;
+        }
         else {
             double alpha_min = - bestmultiplier / this->yQytemp_;
             for (HighsInt i {0}; i < this->Q_.dim_; i++){

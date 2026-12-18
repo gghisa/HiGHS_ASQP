@@ -167,10 +167,11 @@ void AsmSolver::extend(){
         this->yQytemp_ -= sum;
     }
     double tol = 10 * this->options_.factor_pivot_tolerance;
-    if (this->yQytemp_ < tol ){
+    if ( this->yQytemp_ < tol ){
         this->yQytemp_ += 1e-4; // TODO implement noncovex code
     }
-    assert(this->yQytemp_ > 0);
+    assert(this->yQytemp_ > 0); // TODO what if yQytemp_ is nan?
+    if ( this->yQytemp_ <= 0 ) this->model_status_ = HighsModelStatus::kModelError; // TODO fix how to properly handle this
     this->chol_.push_back( std::sqrt(this->yQytemp_) );
     // then change padding vector to unit vector if it wasn't a unit vector
     if ( idx_deactivated < this->lp_.num_row_ ){

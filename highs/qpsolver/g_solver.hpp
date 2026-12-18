@@ -129,7 +129,7 @@ class AsmSolver {
         void updateObjective();
         // Main loop breaks
         bool keepLooping();
-        bool isOptimal();
+        bool isOptimalOrError();
         bool isUnbounded();
         // loggin
         HighsInt logged_atiter {0};

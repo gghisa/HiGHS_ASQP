@@ -265,17 +265,27 @@ void AsmSolver::updateObjective(){
 }
 
 bool AsmSolver::keepLooping(){
-    if (this->info_.qp_iteration_count >= this->options_.qp_iteration_limit){ // iteration limit
+    if ( this->model_status_ != HighsModelStatus::kNotset ){
+        this->status_ = HighsStatus::kError;
+        return false;
+    }
+    if ( this->info_.qp_iteration_count >= this->options_.qp_iteration_limit){ // iteration limit
+        highsLogUser(this->options_.log_options, HighsLogType::kError, "Iteration limit reached.\n");
+        highsLogDev(this->options_.log_options, HighsLogType::kError, "Iteration limit reached.\n");
         this->model_status_ = HighsModelStatus::kIterationLimit;
         this->status_ = HighsStatus::kWarning; // TODO ok?
         return false;
     }
-    if (this->timer_.read() >= this->options_.time_limit){ // time limit
+    if ( this->timer_.read() >= this->options_.time_limit){ // time limit
+        highsLogUser(this->options_.log_options, HighsLogType::kError, "Time limit reached.\n");
+        highsLogDev(this->options_.log_options, HighsLogType::kError, "Time limit reached.\n");
         this->model_status_ = HighsModelStatus::kTimeLimit;
         this->status_ = HighsStatus::kWarning; // TODO ok?
         return false;
     }
-    if ( this->nullsp_dim_ > this->options_.qp_nullspace_limit){ // nullspace size limit
+    if ( false && this->nullsp_dim_ > this->options_.qp_nullspace_limit){ // nullspace size limit
+        highsLogUser(this->options_.log_options, HighsLogType::kError, "Nullspace size limit reached.\n");
+        highsLogDev(this->options_.log_options, HighsLogType::kError, "Nullspace size limit reached.\n");
         this->model_status_ = HighsModelStatus::kSolveError;
         this->status_ = HighsStatus::kError;
         return false;
@@ -283,9 +293,12 @@ bool AsmSolver::keepLooping(){
     return true;
 }
 
-bool AsmSolver::isOptimal(){ // break loop if optimality check is positive during deactivation
+bool AsmSolver::isOptimalOrError(){ // break loop if optimality check is positive during deactivation
     if ( this->model_status_ == HighsModelStatus::kOptimal ){
         this->status_ = HighsStatus::kOk;
+        return true;
+    } else if ( this->model_status_ == HighsModelStatus::kModelError ){
+        this->status_ = HighsStatus::kError;
         return true;
     }
     return false;
@@ -293,6 +306,7 @@ bool AsmSolver::isOptimal(){ // break loop if optimality check is positive durin
 
 bool AsmSolver::isUnbounded(){
     if ( this->model_status_ == HighsModelStatus::kUnbounded ){
+        // logging? TODO
         this->status_ = HighsStatus::kOk;
         return true;
     }
