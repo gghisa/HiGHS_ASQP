@@ -187,7 +187,7 @@ void AsmSolver::extend(){
     double tol = 10 * this->options_.factor_pivot_tolerance;
     if ( this->yQytemp_ < tol ){
         highsLogDev(this->options_.log_options, HighsLogType::kInfo, "Regularization added to reduced Hessian factor extension.\n");
-        this->yQytemp_ += 1e-8; // TODO implement noncovex code
+        this->yQytemp_ += 1e-4; // TODO implement noncovex code
     }
     assert(this->yQytemp_ > 0); // TODO what if yQytemp_ is nan?
     if ( this->yQytemp_ <= 0 ) this->model_status_ = HighsModelStatus::kModelError; // TODO fix how to properly handle this
