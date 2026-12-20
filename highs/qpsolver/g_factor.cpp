@@ -108,10 +108,16 @@ void AsmSolver::Lsolve(std::vector<double>& vec){
     const double* L = this->chol_.data();
     // solve Ly = b with forward substitution
     double sum;
-    for (HighsInt i {0}; i < this->nullsp_dim_; i++){
+    HighsInt start;
+    // skip empty entries at the top of the forcing vector
+    for ( start = 0; start < this->nullsp_dim_; start++ ){
+        if ( std::abs( vecend[ start ] ) > this->options_.factor_pivot_tolerance ) break;
+    }
+    //std::fill_n(vecend, start, 0.0); // set to zero all small entries (book-keeping mostly)? TODO
+    for (HighsInt i {start}; i < this->nullsp_dim_; i++){
         sum = 0;
         HighsInt rowstart = i * (i+1) / 2;
-        for (HighsInt j {0}; j < i; j++)
+        for (HighsInt j {start}; j < i; j++)
             sum += L[ rowstart + j ] * vecend[ j ]; 
         vecend[ i ] -= sum;
         vecend[ i ] /= L[ rowstart + i ];
