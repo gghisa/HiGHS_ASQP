@@ -87,7 +87,14 @@ void AsmSolver::recomputeRedHessian(){
                     sum += row_el * row_el;
                 }
                 this->chol_[ rowstart + i ] -= sum;
-                this->chol_[ rowstart + i ] = std::sqrt(this->chol_[ rowstart + i ] + 1e-8); // TODO remove regularisation
+                // regularization
+                assert(this->chol_[ rowstart + i ] > 0);
+                double tol = 10 * this->options_.factor_pivot_tolerance;
+                if ( this->chol_[ rowstart + i ] < tol ){ // TODO remove regularisation
+                    highsLogDev(this->options_.log_options, HighsLogType::kInfo, "Regularization added to reduced Hessian refactorization.\n");
+                    this->chol_[ rowstart + i ] += 1e-8; // TODO implement noncovex code
+                }
+                this->chol_[ rowstart + i ] = std::sqrt(this->chol_[ rowstart + i ]);
             }
             else { // off diagonal element
                 HighsInt colstart = j * (j+1) / 2;
@@ -165,6 +172,7 @@ void AsmSolver::buildZtemp(const HighsInt& iloc){ // TODO make Ztemp an object o
 }
 
 void AsmSolver::extend(){
+    // TODO does this count for factor update? do we need redhessian refactorisation alone?
     assert( this->relaxed_iloc_ > -1 );
     HighsInt idx_deactivated = this->basis_idxs_[ this->relaxed_iloc_ ];
     HighsInt loc_deactivated = this->basis_perm_[ this->relaxed_iloc_ ];
@@ -178,7 +186,8 @@ void AsmSolver::extend(){
     }
     double tol = 10 * this->options_.factor_pivot_tolerance;
     if ( this->yQytemp_ < tol ){
-        this->yQytemp_ += 1e-4; // TODO implement noncovex code
+        highsLogDev(this->options_.log_options, HighsLogType::kInfo, "Regularization added to reduced Hessian factor extension.\n");
+        this->yQytemp_ += 1e-8; // TODO implement noncovex code
     }
     assert(this->yQytemp_ > 0); // TODO what if yQytemp_ is nan?
     if ( this->yQytemp_ <= 0 ) this->model_status_ = HighsModelStatus::kModelError; // TODO fix how to properly handle this
@@ -197,7 +206,7 @@ void AsmSolver::extend(){
         if ( this->nullsp_dim_ > 0 ) // if nullspace wasn't empty before deactivation rotations have a reason to be used
             this->refresh(max_abs, newcol);
         else this->chol_.back() /= std::abs(max_abs); // otherwise chol_ is a singleton that only needs scaling
-    }
+    } else this->num_basis_updates_++; // make sure to count the update
     // update status
     this->changeStatus(this->basis_idxs_[this->relaxed_iloc_], AsmBasisStatus::kFreeInBasis); // NB use location to account for both cases above
     this->fromActiveToPadding(this->relaxed_iloc_);
