@@ -104,29 +104,32 @@ void AsmSolver::recomputeRedHessian(){
 }
 
 void AsmSolver::Lsolve(std::vector<double>& vec){
+    double* __restrict vecend = vec.data() + rangsp_dim_;
+    const double* L = this->chol_.data();
     // solve Ly = b with forward substitution
     double sum;
     for (HighsInt i {0}; i < this->nullsp_dim_; i++){
         sum = 0;
         HighsInt rowstart = i * (i+1) / 2;
         for (HighsInt j {0}; j < i; j++)
-            sum+= this->chol_[ rowstart + j ] * vec[j + this->rangsp_dim_]; 
-        vec[i + this->rangsp_dim_] -= sum;
-        vec[i + this->rangsp_dim_] /= this->chol_[ rowstart + i ];
+            sum += L[ rowstart + j ] * vecend[ j ]; 
+        vecend[ i ] -= sum;
+        vecend[ i ] /= L[ rowstart + i ];
     }
     return;
 }
 
 void AsmSolver::LTsolve(std::vector<double>& vec){
+    double* __restrict vecend = vec.data() + rangsp_dim_;
+    const double* L = chol_.data();
     // solve L^T z = y with backward substitution
     // and backward propagation of updates for better memory access
     HighsInt limit = this->nullsp_dim_ - 1;
-    double sum;
     for (HighsInt i {limit}; i > -1; i--){ // loop backwards through entries of solution
         HighsInt rowstart = i * (i+1) / 2;
-        vec[ i + this->rangsp_dim_ ] /= this->chol_ [ rowstart + i ];
+        vecend[ i ] /= L[ rowstart + i ];
         for (HighsInt j {i - 1}; j > -1; j--) // propagate changes in solution
-            vec[ j + this->rangsp_dim_ ] -= this->chol_[ rowstart + j ] * vec[ i +  this->rangsp_dim_ ];
+            vecend[ j ] -= L[ rowstart + j ] * vecend[ i ];
     }
     return;
 }
@@ -152,6 +155,7 @@ void AsmSolver::buildZtemp(const HighsInt& iloc){ // TODO make Ztemp an object o
     this->buffer_[iloc] = 1.;
     this->stdvec2hvec(this->buffer_, this->Ztemp_);// create new z_col (first get unit HVector)
     this->B_.btranCall(this->Ztemp_, 1.); // compute z_col inplace
+    return;
 }
 
 void AsmSolver::extend(){
@@ -211,6 +215,7 @@ void AsmSolver::refresh(const double& max_abs, HVector& newcol){
     this->chol_.back() /= max_abs; // last element in the spike is only scaled
     // remove right spike
     this->removeSpike(this->nullsp_dim_);
+    return;
 }
 
 void AsmSolver::addSpike(const HighsInt& start, const HighsInt& idx_last_col){
@@ -244,6 +249,7 @@ void AsmSolver::addSpike(const HighsInt& start, const HighsInt& idx_last_col){
         // diagonal element in row where spike element appears
         this->chol_[ locL(i, i) ] *= cos;
     }
+    return;
 }
 
 void AsmSolver::removeSpike(const HighsInt& idx_last_col){
@@ -278,7 +284,8 @@ void AsmSolver::removeSpike(const HighsInt& idx_last_col){
         // bottom right element
         this->chol_.back() *= cos; // locL(j,j)
     }
-    this->chol_.back() = std::abs( this->chol_.back() ); // TODO hack
+    this->chol_.back() = std::abs( this->chol_.back() ); // hack
+    return;
 }
 
 void AsmSolver::reduceInBasis(const HighsInt& loc_activated){ // only called when element moved to A was an element of the padding V
@@ -322,6 +329,7 @@ void AsmSolver::rightGivensHess(const HighsInt& start){
             this->chol_[ locL(j,i-1) ] = temp; // in-place operation requires overwriting element when all computations are done
         }
     }
+    return;
 }
 
 void AsmSolver::reducePadding(const HighsInt& idx, HighsInt& loc_remove){
@@ -420,6 +428,7 @@ void AsmSolver::permute(const HighsInt& loc_remove, const HighsInt& dim){
     // then final element
     new_chol.back() = this->chol_[ locL(loc_remove, loc_remove) ];
     this->chol_ = std::move(new_chol);
+    return;
 }
 
 void AsmSolver::replace(){
