@@ -76,8 +76,7 @@ void AsmSolver::findBestPrice(double& bestmultiplier, double& bestpricesign){
     for (HighsInt i {0}; i < this->rangsp_dim_; i++){ // loop through active constraints only
         HighsInt idx = this->basis_idxs_[i];
         // sign Dantzig prices on the go
-        if (idx < this->lp_.num_row_) sign = static_cast<double>( this->con_status_[idx] );
-        else sign = static_cast<double>( this->var_status_[idx - this->lp_.num_row_] );
+        sign = static_cast<double>( this->getAsmBasisStatus(idx) );
         assert(sign < 1.1); // either upper, equality, or lower
         price = sign * this->pricing_[i];
         if ( price < bestprice ){
@@ -97,7 +96,7 @@ void AsmSolver::computeRelaxedDirection(){
     if ( this->relaxed_idx_ == -1 ){
         this->model_status_ = HighsModelStatus::kOptimal; // set to optimal to break the major loop
         return;
-    } else { 
+    } else {
         this->yQytemp_ = 0.; // buffer for y_p^T Q y_p
         this->Rtemp_.assign(this->Q_.dim_, 0.); // buffer for the solution of L x = Z^T Q y_p
         // extract yp
@@ -131,8 +130,7 @@ void AsmSolver::computeRelaxedDirection(){
                         "    Relaxed index %d active at %s yields search direction with negative curvature. Problem is non-convex.\n", this->relaxed_idx_, AsmStatusToString(this->relaxed_idx_).c_str());
             this->model_status_ = HighsModelStatus::kModelError;
             return;
-        }
-        else {
+        } else {
             double alpha_min = - bestmultiplier / this->yQytemp_;
             for (HighsInt i {0}; i < this->Q_.dim_; i++){
                 this->step_[i] *= alpha_min;

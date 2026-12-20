@@ -163,7 +163,7 @@ HighsInt AsmSolver::replaceWithUnitVec(HighsInt iloc, HVector& newcol, double& m
     return max_idx + this->lp_.num_row_; // return which unit vector has been added to basis
 }
 
-void AsmSolver::buildZtemp(const HighsInt& iloc){ // TODO make Ztemp an object of the class
+void AsmSolver::buildZtemp(const HighsInt& iloc){
     this->buffer_.assign(this->Q_.dim_, 0.);
     this->buffer_[iloc] = 1.;
     this->stdvec2hvec(this->buffer_, this->Ztemp_);// create new z_col (first get unit HVector)
