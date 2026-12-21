@@ -57,7 +57,8 @@ void AsmSolver::doUpdates(){
         }
     }
     this->computeReducedVecs(); // TODO note that Qtemp_ is computed here and used later
-    if ( this->num_basis_updates_ == this->reinversion_freq_ || this->Bhint_ != 99999 ) this->reinvertBasis();
+    if ( this->num_Hupdates_ == this->reinversion_freq_ || this->Bhint_ != 99999 ) this->reinvertBasis();
+    else if ( this->num_Lupdates_ == this->reinversion_freq_ ) this->recomputeRedHessian();
     this->updateObjective();
     this->logging();
     // book keeping
@@ -180,6 +181,7 @@ void AsmSolver::activate(){
         this->changeStatus( this->basis_idxs_[loc_remove], AsmBasisStatus::kInactive );
         this->basis_idxs_[loc_remove] = this->newactive_idx_; // update index
     }
+    this->num_Lupdates_++;
     this->changeStatus(this->newactive_idx_, this->newactive_status_);
     assert( loc_remove >= this->rangsp_dim_ );
     if ( loc_remove != this->rangsp_dim_ ) // perform move if element isnt already neighbouring active indices

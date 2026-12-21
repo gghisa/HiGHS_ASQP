@@ -107,6 +107,7 @@ void AsmSolver::recomputeRedHessian(){
             }
         }
     }
+    this->num_Lupdates_ = 0;
     return;
 }
 
@@ -159,7 +160,7 @@ HighsInt AsmSolver::replaceWithUnitVec(HighsInt iloc, HVector& newcol, double& m
     this->buildConstraint(max_idx + this->lp_.num_row_, newcol); // extra FLOP necessary?
     // update basis matrix
     this->B_.update(&newcol, &this->Ztemp_, &iloc, &this->Bhint_);
-    this->num_basis_updates_++;
+    this->num_Hupdates_++;
     return max_idx + this->lp_.num_row_; // return which unit vector has been added to basis
 }
 
@@ -206,7 +207,8 @@ void AsmSolver::extend(){
         if ( this->nullsp_dim_ > 0 ) // if nullspace wasn't empty before deactivation rotations have a reason to be used
             this->refresh(max_abs, newcol);
         else this->chol_.back() /= std::abs(max_abs); // otherwise chol_ is a singleton that only needs scaling
-    } else this->num_basis_updates_++; // make sure to count the update
+    }
+    this->num_Lupdates_++; // make sure to count the update
     // update status
     this->changeStatus(this->basis_idxs_[this->relaxed_iloc_], AsmBasisStatus::kFreeInBasis); // NB use location to account for both cases above
     this->fromActiveToPadding(this->relaxed_iloc_);
@@ -375,9 +377,10 @@ void AsmSolver::reducePadding(const HighsInt& idx, HighsInt& loc_remove){
     this->B_.btranCall(oldcol, 1.);
     // update basis matrix
     this->B_.update(&newcol, &oldcol, &iRow, &this->Bhint_);
-    this->num_basis_updates_++;
+    this->num_Hupdates_++;
     if (this->nullsp_dim_ == 1){
         this->chol_.resize(0);
+        this->num_Lupdates_ = 0;
     } else {
         assert(std::abs(max_abs) > this->options_.factor_pivot_tolerance );
         // update L factorisation according to (28) in Fletcher
@@ -403,6 +406,7 @@ void AsmSolver::reducePadding(const HighsInt& idx, HighsInt& loc_remove){
         this->removeSpike(dim); // finally remove spike
         this->chol_.resize(this->chol_.size() - this->nullsp_dim_); // drop last row of L
         loc_remove += this->rangsp_dim_; // restore for index update
+        this->num_Lupdates_++;
     }
     return;
 }
@@ -453,7 +457,7 @@ void AsmSolver::replace(){
         this->buildConstraint(this->newactive_idx_, newcol);
         // update basis matrix
         this->B_.update(&newcol, &this->Ztemp_, &iRow, &this->Bhint_);
-        this->num_basis_updates_++;
+        this->num_Hupdates_++;
         this->changeStatus( this->basis_idxs_[ this->relaxed_iloc_ ], AsmBasisStatus::kInactive );
         this->basis_idxs_[ this->relaxed_iloc_ ] = this->newactive_idx_; // update basis indices
     }
@@ -466,7 +470,7 @@ void AsmSolver::reinvertBasis(){
     this->B_.build();
     this->extractPermutation();
     this->recomputeRedHessian();
-    this->num_basis_updates_ = 0;
+    this->num_Hupdates_ = 0;
     this->Bhint_ = 99999;
     return;
 }

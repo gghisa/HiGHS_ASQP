@@ -400,37 +400,7 @@ void AsmSolver::AsmToHighs(){
         this->lp_basis_.col_status[i] = convertAsmBasisToHighs(this->var_status_[i]);
     for (HighsInt i {0}; i < this->lp_.num_row_; i++)
         this->lp_basis_.row_status[i] = convertAsmBasisToHighs(this->con_status_[i]);
-    // TODO recompute exact values from activities to reduce infeasibilities?
-    this->reinvertBasis(); // reinvert the basis
-    // then build forcing vector
-    std::vector<double> forcing(this->Q_.dim_);
-    for ( HighsInt i {0}; i < this->rangsp_dim_; i++ ){
-        HighsInt idx = this->basis_idxs_[i];
-        AsmBasisStatus status = this->getAsmBasisStatus( idx );
-        if ( status == AsmBasisStatus::kEquality ){
-            forcing[i] = this->lp_.row_lower_[ idx ]; // assume variables aren't equalities
-        } else if ( status == AsmBasisStatus::kLower ){
-            if ( idx < this->lp_.num_row_ ){
-                forcing[i] = this->lp_.row_lower_[ idx ];
-            } else forcing[i] = this->lp_.col_lower_[ idx - this->lp_.num_row_ ];
-        } else if ( status == AsmBasisStatus::kUpper ){
-            if ( idx < this->lp_.num_row_ ){
-                forcing[i] = this->lp_.row_upper_[ idx ];
-            } else forcing[i] = this->lp_.col_upper_[ idx - this->lp_.num_row_ ];
-        } // no other status in range space
-    } // other variables are left to zero since they are free
-    this->HBtran(forcing);
-    this->solution_.col_value = forcing;
-    this->computeReducedVecs();
-    for (HighsInt i {0}; i < this->nullsp_dim_; i++)
-        this->step_[this->rangsp_dim_ + i] = - this->red_grad_[i]; // TODO, is there a better place to flip sign?
-    this->Lsolve(this->step_);
-    this->LTsolve(this->step_);
-    std::fill(this->step_.begin(), this->step_.begin() + this->rangsp_dim_, 0.);
-    this->HBtran(this->step_);
-    for (HighsInt i {0}; i < this->Q_.dim_; i++)
-        this->solution_.col_value[i] += this->step_[i];
-    this->computeReducedVecs();
+    // TODO how to reduce primal infeasibilities?
     // extract duals
     HighsInt idx;
     for (HighsInt i {0}; i < this->rangsp_dim_; i++){
