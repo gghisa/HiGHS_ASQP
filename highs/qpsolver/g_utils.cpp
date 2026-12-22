@@ -351,15 +351,20 @@ void AsmSolver::changeStatus(const HighsInt& idx, const AsmBasisStatus& newstatu
     else this->var_status_[idx - this->lp_.num_row_] = newstatus;
 }
 
-void AsmSolver::buildConstraint(const HighsInt& idx, HVector& hvec){
-    this->buffer_.assign(this->Q_.dim_, 0.);
+void AsmSolver::extractConstraint(const HighsInt& idx, std::vector<double>& target){
+    target.assign(this->Q_.dim_, 0.); // TODO may want to put this outside of function depending on use
     if (idx < this->lp_.num_row_){ // extract sparse row from A matrix
         assert( this->lp_.a_matrix_.isRowwise() );
         for ( HighsInt i = this->lp_.a_matrix_.start_[idx];
               i < this->lp_.a_matrix_.start_[idx + 1]; i++ ){
-            this->buffer_[ this->lp_.a_matrix_.index_[i] ] = this->lp_.a_matrix_.value_[i];
+            target[ this->lp_.a_matrix_.index_[i] ] = this->lp_.a_matrix_.value_[i];
         }
-    } else  this->buffer_[idx - this->lp_.num_row_] = 1.;
+    } else  target[idx - this->lp_.num_row_] = 1.;
+    return;
+}
+
+void AsmSolver::buildConstraint(const HighsInt& idx, HVector& hvec){
+    this->extractConstraint(idx, this->buffer_);
     this->stdvec2hvec(this->buffer_, hvec);
     this->B_.ftranCall(hvec, 1.);
     return;

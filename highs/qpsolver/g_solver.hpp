@@ -143,6 +143,7 @@ class AsmSolver {
         AsmBasisStatus getAsmBasisStatus(const HighsInt& idx);
         void fromActiveToPadding(const HighsInt& loc);
         void fromPaddingToActive(const HighsInt& loc);
+        void extractConstraint(const HighsInt& idx, std::vector<double>& target);
         void buildConstraint(const HighsInt& idx, HVector& hvec);
         void changeStatus(const HighsInt& idx, const AsmBasisStatus& newstatus);
         void findBestPrice(double& bestmultiplier, double& bestpricesign);

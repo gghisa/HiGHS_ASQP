@@ -103,6 +103,22 @@ void AsmSolver::computeRelaxedDirection(){
         // extract yp
         this->buildZtemp( this->basis_perm_[ this->relaxed_iloc_ ] ); // y_p in this->Ztemp_
         this->step_ = this->Ztemp_.array; // Permutation happens before btran called in buildZtemp()
+        // check that a_p^T y_p = 1
+        //this->extractConstraint(this->relaxed_idx_);
+        //double dotprod {0.};
+        //for ( HighsInt i {0}; i < this->Q_.dim_; i++) dotprod += this->buffer_[i] * this->step_[i];
+        //if ( std::abs(dotprod - 1) > this->options_.primal_feasibility_tolerance  ){
+        //    this->reinvertBasis();
+        //    this->buildZtemp( this->basis_perm_[ this->relaxed_iloc_ ] ); // y_p in this->Ztemp_
+        //    this->step_ = this->Ztemp_.array; // Permutation happens before btran called in buildZtemp()
+        //    this->extractConstraint(this->relaxed_idx_);
+        //    dotprod = 0.;
+        //    for ( HighsInt i {0}; i < this->Q_.dim_; i++) dotprod += this->buffer_[i] * this->step_[i];
+        //    if ( std::abs(dotprod - 1) > this->options_.primal_feasibility_tolerance ){
+        //        this->model_status_ = HighsModelStatus::kModelError;
+        //        return;
+        //    }
+        //}
         this->Q_.product(this->step_, this->Rtemp_); // Q y_p
         // compute direction
         if ( this->nullsp_dim_ > 0 ){
