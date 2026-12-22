@@ -46,7 +46,6 @@ class AsmSolver {
         HighsLp feasibility_lp_;
         double objective_; // objective function value
         HighsStatus status_ {HighsStatus::kOk}; // TODO update as you go
-        HighsSparseMatrix HFactor_amatrix_;
         // ASM data
         HighsInt nullsp_dim_ {0};
         HighsInt rangsp_dim_ {this->Q_.dim_};

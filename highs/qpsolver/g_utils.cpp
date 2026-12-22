@@ -39,6 +39,7 @@ AsmSolver::AsmSolver(const HighsOptions& options,
     // change hessian to square for better memory access
     if (this->Q_.format_ == HessianFormat::kTriangular) this->Q_ = this->Q_.toSquare();
     this->Ztemp_.setup(this->Q_.dim_);
+    this->lp_.a_matrix_.ensureRowwise(); // ensure row-wise for better column extraction (and for HFactor)
 }
 
 HighsStatus AsmSolver::getHighsStatus(){ // public function
@@ -192,15 +193,15 @@ void AsmSolver::extractPermutation(){
     return;
 }
 
-void AsmSolver::setupBasisMat(){ // TODO do not create constraint mat copy
-    this->HFactor_amatrix_ = this->lp_.a_matrix_; // create a copy of the constraint matrix
-    this->HFactor_amatrix_.ensureRowwise(); // flip the way in which it is stored
+void AsmSolver::setupBasisMat(){
+    assert( this->lp_.a_matrix_.isRowwise() );
+    // the constraint matrix is now stored row-wise
     // but "trick it" into thinking it is still stored columnwise
     // where each column is a constraint. its inverse transpose will have as columns the nullspace basis
     // use same setup as Micheal, flip the number of rows and columns so that when HFactor uses the matrix
     // it receives the constraint matrix stored "column wise"
-    this->B_.setup( this->HFactor_amatrix_.num_row_, this->HFactor_amatrix_.num_col_, this->HFactor_amatrix_.start_.data(),
-                    this->HFactor_amatrix_.index_.data(), this->HFactor_amatrix_.value_.data(), this->HFactor_basis_.data() );
+    this->B_.setup( this->lp_.a_matrix_.num_row_, this->lp_.a_matrix_.num_col_, this->lp_.a_matrix_.start_.data(),
+                    this->lp_.a_matrix_.index_.data(), this->lp_.a_matrix_.value_.data(), this->HFactor_basis_.data() );
     this->B_.build();
     return;
 }
@@ -350,16 +351,15 @@ void AsmSolver::changeStatus(const HighsInt& idx, const AsmBasisStatus& newstatu
     else this->var_status_[idx - this->lp_.num_row_] = newstatus;
 }
 
-
 void AsmSolver::buildConstraint(const HighsInt& idx, HVector& hvec){
-    if (idx < this->lp_.num_row_){
-        std::vector<double> select(this->lp_.num_row_);
-        select[idx] = 1.;
-        this->lp_.a_matrix_.productTranspose(this->buffer_, select);
-    } else {
-        this->buffer_.assign(this->Q_.dim_, 0.);
-        this->buffer_[idx - this->lp_.num_row_] = 1.;
-    }
+    this->buffer_.assign(this->Q_.dim_, 0.);
+    if (idx < this->lp_.num_row_){ // extract sparse row from A matrix
+        assert( this->lp_.a_matrix_.isRowwise() );
+        for ( HighsInt i = this->lp_.a_matrix_.start_[idx];
+              i < this->lp_.a_matrix_.start_[idx + 1]; i++ ){
+            this->buffer_[ this->lp_.a_matrix_.index_[i] ] = this->lp_.a_matrix_.value_[i];
+        }
+    } else  this->buffer_[idx - this->lp_.num_row_] = 1.;
     this->stdvec2hvec(this->buffer_, hvec);
     this->B_.ftranCall(hvec, 1.);
     return;
