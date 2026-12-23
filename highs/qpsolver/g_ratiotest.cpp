@@ -81,7 +81,7 @@ void AsmSolver::ratiotest(){
     // assumes this->newvarvals are already computed (due to differences between major and minor loop)
     this->lp_.a_matrix_.product(this->newconvals_, this->newvarvals_); // a_i^T x_{k+1}
     this->lp_.a_matrix_.product(this->newconpivots_, this->step_); // a_i^T \s
-    this->cleanOutActive();
+    this->cleanOutActive(); // TODO find another way to skip active constraints in checks for ratio tests
     if ( this->ratiotest_pass1() ){
         this->ratiotest_pass2(); // if we meet a constraint
         assert(this->getAsmBasisStatus(this->newactive_idx_) != this->newactive_status_); // cannot activate constraint at where it's already active
