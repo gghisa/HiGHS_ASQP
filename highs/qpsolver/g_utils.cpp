@@ -297,21 +297,19 @@ bool AsmSolver::keepLooping(){
 bool AsmSolver::isOptimalOrError(){ // break loop if optimality check is positive during deactivation
     if ( this->model_status_ == HighsModelStatus::kOptimal ){
         this->status_ = HighsStatus::kOk;
-        return true;
-    } else if ( this->model_status_ == HighsModelStatus::kModelError ){
+    } else if ( this->model_status_ != HighsModelStatus::kNotset ){
         this->status_ = HighsStatus::kError;
-        return true;
-    }
-    return false;
+    } else return false;
+    return true;
 }
 
-bool AsmSolver::isUnbounded(){
-    if ( this->model_status_ == HighsModelStatus::kUnbounded ){
-        // logging? TODO
+bool AsmSolver::isUnboundeOrError(){
+    if ( this->model_status_ == HighsModelStatus::kUnbounded ){ // logging? TODO
         this->status_ = HighsStatus::kOk;
-        return true;
-    }
-    return false;
+    } else if ( this->model_status_ != HighsModelStatus::kNotset ){
+        this->status_ = HighsStatus::kError;
+    } else return false;
+    return true;
 }
 
 void AsmSolver::addNullSpaceDim(){

@@ -130,7 +130,7 @@ class AsmSolver {
         // Main loop breaks
         bool keepLooping();
         bool isOptimalOrError();
-        bool isUnbounded();
+        bool isUnboundeOrError();
         // loggin
         HighsInt logged_atiter {0};
         double logged_attime {0.};

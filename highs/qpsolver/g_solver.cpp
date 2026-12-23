@@ -22,7 +22,7 @@ HighsStatus AsmSolver::run(){
         //}
         // perform ratio test
         this->ratiotest();
-        if ( this->isUnbounded() ) break;
+        if ( this->isUnboundeOrError() ) break;
         // (potentially) update factorisations
         this->doUpdates();
     }
@@ -145,7 +145,7 @@ void AsmSolver::computeRelaxedDirection(){
             highsLogUser(this->options_.log_options, HighsLogType::kError, "    Problem is non-convex.\n");
             highsLogDev(this->options_.log_options, HighsLogType::kError,
                         "    Relaxed index %d active at %s yields search direction with negative curvature. Problem is non-convex.\n", this->relaxed_idx_, AsmStatusToString(this->relaxed_idx_).c_str());
-            this->model_status_ = HighsModelStatus::kModelError;
+            this->model_status_ = HighsModelStatus::kSolveError;
             return;
         } else {
             double alpha_min = - bestmultiplier / this->yQytemp_;

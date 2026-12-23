@@ -191,7 +191,7 @@ void AsmSolver::extend(){
         this->yQytemp_ += 1e-4; // TODO implement noncovex code
     }
     assert(this->yQytemp_ > 0); // TODO what if yQytemp_ is nan?
-    if ( this->yQytemp_ <= 0 ) this->model_status_ = HighsModelStatus::kModelError; // TODO fix how to properly handle this
+    if ( this->yQytemp_ <= 0 ) this->model_status_ = HighsModelStatus::kSolveError; // TODO fix how to properly handle this
     this->chol_.push_back( std::sqrt(this->yQytemp_) );
     // then change padding vector to unit vector if it wasn't a unit vector
     if ( idx_deactivated < this->lp_.num_row_ ){

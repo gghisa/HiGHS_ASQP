@@ -84,7 +84,12 @@ void AsmSolver::ratiotest(){
     this->cleanOutActive(); // TODO find another way to skip active constraints in checks for ratio tests
     if ( this->ratiotest_pass1() ){
         this->ratiotest_pass2(); // if we meet a constraint
-        assert(this->getAsmBasisStatus(this->newactive_idx_) != this->newactive_status_); // cannot activate constraint at where it's already active
+        if ( this->getAsmBasisStatus(this->newactive_idx_) == this->newactive_status_ ){
+            // cannot activate constraint at where it's already active
+            highsLogDev(this->options_.log_options, HighsLogType::kError, "Constraint activated with ratiotest is already active."); // TODO add constraint info
+            this->model_status_ = HighsModelStatus::kSolveError;
+            return;
+        }   
     } else this->alpha_ = this->alpha_relaxed_;
     // TODO unnecessary computations are done here if we are in minor loop
     // TODO what if alpha is null?
