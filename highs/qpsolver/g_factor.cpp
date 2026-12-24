@@ -244,26 +244,28 @@ void AsmSolver::addSpike(const HighsInt& start, const HighsInt& idx_last_col){
     for (HighsInt i {start}; i > -1; i--){
         // argument i refers to the column whose last-row element is to be zeroed out
         // the spike is stored in the last row of L, so change is made in place
-        cos = this->chol_[ locL(j, j) ]; // bottom right element
         sin = this->chol_[ locL(j, i) ]; // element of the last row to be zeroed out
-        hyp = std::sqrt( cos*cos + sin*sin ); // guaranteed to be > 0
-        cos /= hyp;
-        sin /= hyp;
-        // update bottom right element first ( locL(j,j) )
-        this->chol_.back() = sin * this->chol_[ locL(j, i) ] + cos * this->chol_[ locL(j, j) ];
-        // note element (j,i) is in fact (i,j) of the spike column, but stored in the last row of L
-        this->chol_[ locL(j, i) ] = sin * this->chol_[ locL(i, i) ]; // create spike element where element is implicitly zeroed out
-        // change each row element in the two columns affected (i and last one) on and below row i up to second to last row
-        for (HighsInt k {j - 1}; k > i; k--){
-            temp_ki = this->chol_[ locL(k, i) ];
-            temp_kj = this->chol_[ locL(j, k) ]; // element (k,j) is stored in (j,k)
-            // modify element in column i
-            this->chol_[ locL(k, i) ] = cos * temp_ki - sin * temp_kj;
-            // modify element in last column, while zeroing out spike element in the last column
-            this->chol_[ locL(j, k) ] = sin * temp_ki + cos * temp_kj; // element (k, j) stored in (j, k)
-        }
-        // diagonal element in row where spike element appears
-        this->chol_[ locL(i, i) ] *= cos;
+        if ( std::abs(sin) > this->options_.factor_pivot_tolerance ){ // if element is already null, skip rotations
+            cos = this->chol_[ locL(j, j) ]; // bottom right element
+            hyp = std::sqrt( cos*cos + sin*sin ); // guaranteed to be > 0
+            cos /= hyp;
+            sin /= hyp;
+            // update bottom right element first ( locL(j,j) )
+            this->chol_.back() = sin * this->chol_[ locL(j, i) ] + cos * this->chol_[ locL(j, j) ];
+            // note element (j,i) is in fact (i,j) of the spike column, but stored in the last row of L
+            this->chol_[ locL(j, i) ] = sin * this->chol_[ locL(i, i) ]; // create spike element where element is implicitly zeroed out
+            // change each row element in the two columns affected (i and last one) on and below row i up to second to last row
+            for (HighsInt k {j - 1}; k > i; k--){
+                temp_ki = this->chol_[ locL(k, i) ];
+                temp_kj = this->chol_[ locL(j, k) ]; // element (k,j) is stored in (j,k)
+                // modify element in column i
+                this->chol_[ locL(k, i) ] = cos * temp_ki - sin * temp_kj;
+                // modify element in last column, while zeroing out spike element in the last column
+                this->chol_[ locL(j, k) ] = sin * temp_ki + cos * temp_kj; // element (k, j) stored in (j, k)
+            }
+            // diagonal element in row where spike element appears
+            this->chol_[ locL(i, i) ] *= cos;
+        } else this->chol_[ locL(j, i) ] = 0;
     }
     return;
 }
@@ -278,27 +280,29 @@ void AsmSolver::removeSpike(const HighsInt& idx_last_col){
     for (HighsInt i {0}; i < j; i++){
         // argument i referes to the row whose last-column element is to be zeroed out
         // the spike is stored in the last row of L, so change is made in place
-        cos = this->chol_[ locL(i, i) ]; // element i in the row whose last element has to be zeroed out
         sin = this->chol_[ locL(j, i) ]; // element to zero out (in memory in the last row)
-        hyp = std::sqrt( cos*cos + sin*sin ); // guaranteed to be > 0
-        cos /= hyp;
-        sin /= hyp;
-        // diagonal element in row whose last element is being zeroed out
-        // note element (j,i) is in fact (i,j) of the spike column, but stored in the last row of L
-        this->chol_[ locL(i, i) ] = cos * this->chol_[ locL(i, i) ] + sin * this->chol_[ locL(j, i) ];
-        // change each row element in the two columns affected (i and last one) on and below row i up to second to last row
-        for (HighsInt k {i + 1}; k < j; k++){
-            temp_ki = this->chol_[ locL(k, i) ];
-            temp_kj = this->chol_[ locL(j, k) ]; // element (k,j) is stored in (j,k)
-            // modify element in column i
-            this->chol_[ locL(k, i) ] = cos * temp_ki + sin * temp_kj;
-            // modify element in last column, while zeroing out spike element in the last column
-            this->chol_[ locL(j, k) ] = - sin * temp_ki + cos * temp_kj; // element (k, j) stored in (j, k)
-        }
-        // element that was zero
-        this->chol_[ locL(j, i) ] = sin * this->chol_.back();
-        // bottom right element
-        this->chol_.back() *= cos; // locL(j,j)
+        if ( std::abs(sin) > this->options_.factor_pivot_tolerance ){ // if element is already null, skip rotations
+            cos = this->chol_[ locL(i, i) ]; // element i in the row whose last element has to be zeroed out
+            hyp = std::sqrt( cos*cos + sin*sin ); // guaranteed to be > 0
+            cos /= hyp;
+            sin /= hyp;
+            // diagonal element in row whose last element is being zeroed out
+            // note element (j,i) is in fact (i,j) of the spike column, but stored in the last row of L
+            this->chol_[ locL(i, i) ] = cos * this->chol_[ locL(i, i) ] + sin * this->chol_[ locL(j, i) ];
+            // change each row element in the two columns affected (i and last one) on and below row i up to second to last row
+            for (HighsInt k {i + 1}; k < j; k++){
+                temp_ki = this->chol_[ locL(k, i) ];
+                temp_kj = this->chol_[ locL(j, k) ]; // element (k,j) is stored in (j,k)
+                // modify element in column i
+                this->chol_[ locL(k, i) ] = cos * temp_ki + sin * temp_kj;
+                // modify element in last column, while zeroing out spike element in the last column
+                this->chol_[ locL(j, k) ] = - sin * temp_ki + cos * temp_kj; // element (k, j) stored in (j, k)
+            }
+            // element that was zero
+            this->chol_[ locL(j, i) ] = sin * this->chol_.back();
+            // bottom right element
+            this->chol_.back() *= cos; // locL(j,j)
+        } else this->chol_[ locL(j, i) ] = 0;
     }
     this->chol_.back() = std::abs( this->chol_.back() ); // hack
     return;
@@ -332,7 +336,7 @@ void AsmSolver::rightGivensHess(const HighsInt& start){
     for (HighsInt i {start}; i < this->nullsp_dim_; i++){
         // argument i refers to element (i,i) in L that is to be zeroed out
         cos = this->chol_[ locL(i, i - 1) ];
-        sin = this->chol_[ locL(i, i) ]; // element to zero out
+        sin = this->chol_[ locL(i, i) ]; // element to zero out (cannot be already zero since it is a diagonal element)
         hyp = std::sqrt( cos*cos + sin*sin ); // guaranteed to be > 0
         cos /= hyp;
         sin /= hyp;

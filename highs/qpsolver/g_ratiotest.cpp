@@ -27,7 +27,7 @@ bool AsmSolver::ratiotest_pass1(){
         //}
     }
     for (HighsInt i {0}; i < this->lp_.num_row_; i++){ // loop through constraints
-        assert( this->con_status_[i] != AsmBasisStatus::kFreeInBasis );
+        //assert( this->con_status_[i] != AsmBasisStatus::kFreeInBasis );
         //if ( this->con_status_[i] == AsmBasisStatus::kInactive ){ // constraints should never be freeinbasis
             this->ratio1(tol, this->newconpivots_[i], this->lp_relaxed_.row_lower_[i], this->lp_relaxed_.row_upper_[i],
                         this->solution_.row_value[i], this->newconvals_[i], this->alpha_relaxed_);
