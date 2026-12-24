@@ -116,6 +116,7 @@ class AsmSolver {
         void computeReducedDirection();
         bool ratiotest_pass1();
         void ratiotest_pass2();
+        void refine();
         void ratiotest();
         void activate();
         void replace();

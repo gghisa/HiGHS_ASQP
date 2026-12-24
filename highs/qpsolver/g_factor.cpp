@@ -95,8 +95,7 @@ void AsmSolver::recomputeRedHessian(){
                     this->chol_[ rowstart + i ] += 1e-8; // TODO implement noncovex code
                 }
                 this->chol_[ rowstart + i ] = std::sqrt(this->chol_[ rowstart + i ]);
-            }
-            else { // off diagonal element
+            } else { // off diagonal element
                 HighsInt colstart = j * (j+1) / 2;
                 sum = 0;
                 for (HighsInt k {0}; k < j; k++){
